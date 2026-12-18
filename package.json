@@ -1,0 +1,13 @@
+{
+  "name": "allerlog",
+  "private": true,
+  "scripts": {
+    "dev": "concurrently -k -n api,web -c blue,green \"npm:dev:api\" \"npm:dev:web\"",
+    "dev:api": "cd backend && .venv\\Scripts\\python -m uvicorn app.main:app --reload",
+    "dev:web": "npm --prefix frontend run dev",
+    "test": "cd backend && .venv\\Scripts\\python -m pytest -q"
+  },
+  "devDependencies": {
+    "concurrently": "^9.0.0"
+  }
+}
