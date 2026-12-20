@@ -6,7 +6,7 @@ always match the cleaned form of user input.
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import AllergenGroup, CanonicalIngredient, IngredientAlias
+from app.models import AllergenGroup, CanonicalIngredient, IngredientAlias, Symptom
 from app.models.text import clean_text
 
 GROUPS = {
@@ -21,6 +21,12 @@ GROUPS = {
     "soy": "Soy and soy-derived ingredients",
     "sesame": "Sesame and sesame-derived ingredients",
 }
+
+SYMPTOMS = [
+    "bloating", "congestion", "diarrhea", "dizziness", "fatigue", "headache", "hives",
+    "itching", "nausea", "rash", "runny nose", "shortness of breath", "sneezing",
+    "stomach pain", "swelling", "throat tightness", "vomiting", "wheezing",
+]
 
 # (canonical name, allergen group or None, is_derivative, [aliases])
 # The canonical name is always added as an alias too.
@@ -134,4 +140,9 @@ def seed(session: Session) -> None:
             if exists is None:
                 session.add(IngredientAlias(alias=cleaned, canonical_id=canonical.id, source="seed"))
         session.flush()
+
+    existing_symptoms = set(session.scalars(select(Symptom.name)))
+    for name in SYMPTOMS:
+        if name not in existing_symptoms:
+            session.add(Symptom(name=name))
     session.commit()

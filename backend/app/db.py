@@ -1,8 +1,10 @@
+import os
+
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 from sqlalchemy.pool import StaticPool
 
-DATABASE_URL = "sqlite:///./allerlog.db"
+DATABASE_URL = os.environ.get("ALLERLOG_DB_URL", "sqlite:///./allerlog.db")
 
 
 class Base(DeclarativeBase):

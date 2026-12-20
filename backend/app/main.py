@@ -4,7 +4,8 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.controllers import health, normalize
+from app.controllers import catalog, health, meals, normalize, reactions, review
+from app.controllers.errors import register_error_handlers
 from app.db import Base, SessionLocal, engine
 from app.seed import seed
 
@@ -26,3 +27,8 @@ app.add_middleware(
 )
 app.include_router(health.router)
 app.include_router(normalize.router)
+app.include_router(meals.router)
+app.include_router(review.router)
+app.include_router(catalog.router)
+app.include_router(reactions.router)
+register_error_handlers(app)

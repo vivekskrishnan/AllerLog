@@ -1,20 +1,4 @@
 import pytest
-from fastapi.testclient import TestClient
-from sqlalchemy.orm import Session
-
-from app.db import get_session
-from app.main import app
-
-
-@pytest.fixture
-def client(engine):
-    def override():
-        with Session(engine) as s:
-            yield s
-
-    app.dependency_overrides[get_session] = override
-    yield TestClient(app)  # no `with`: skip lifespan, the engine fixture already seeded
-    app.dependency_overrides.clear()
 
 
 def post(client, dish="Pad Thai", ingredients="rice noodles, peanuts"):
