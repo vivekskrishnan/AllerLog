@@ -84,3 +84,37 @@ def test_empty_input_unresolved(session):
 
 def test_short_strings_skip_fuzzy(session):
     assert normalize("xyz", session).status == "unresolved"
+
+
+# --- Stage 5: LLM fallback -------------------------------------------------
+
+from app.models import llm  # noqa: E402
+
+
+def test_llm_is_off_by_default(session, monkeypatch):
+    monkeypatch.setattr(llm, "classify_ingredient", lambda *a: pytest.fail("LLM called"))
+    assert normalize("zzzqx paste", session).status == "unresolved"
+
+
+def test_llm_guess_is_only_a_suggestion(session, monkeypatch):
+    monkeypatch.setattr(llm, "classify_ingredient", lambda c, names, groups=None: llm.LlmGuess(0.85, canonical="peanut"))
+    r = normalize("zzqx paste", session, use_llm=True)
+    assert (r.status, r.source, r.allergen_group_name) == ("suggested", "llm", "peanut")
+
+
+def test_llm_low_confidence_or_none_stays_unresolved(session, monkeypatch):
+    monkeypatch.setattr(llm, "classify_ingredient", lambda c, names, groups=None: llm.LlmGuess(0.3, canonical="peanut"))
+    assert normalize("zzqx paste", session, use_llm=True).status == "unresolved"
+    monkeypatch.setattr(llm, "classify_ingredient", lambda c, names, groups=None: None)
+    assert normalize("zzqx paste", session, use_llm=True).status == "unresolved"
+
+
+def test_llm_does_not_run_when_earlier_stage_resolves(session, monkeypatch):
+    monkeypatch.setattr(llm, "classify_ingredient", lambda *a: pytest.fail("LLM called"))
+    assert normalize("whey protein", session, use_llm=True).status == "resolved"
+
+
+def test_llm_disabled_without_key(monkeypatch):
+    from app import config
+    monkeypatch.setattr(config, "GEMINI_API_KEY", "")
+    assert llm.classify_ingredient("zzqx paste", ["peanut"]) is None

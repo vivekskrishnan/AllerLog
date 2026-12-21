@@ -1,13 +1,16 @@
 // Model (frontend): the only place that talks to the backend.
 import type {
+  Analysis,
   AllergenGroup,
   ConfirmPayload,
   ConfirmResult,
   IngredientOption,
   Meal,
   NormalizeResult,
+  Prediction,
   Reaction,
   ReviewItem,
+  TimelineEntry,
   Symptom,
 } from "./types";
 
@@ -115,4 +118,16 @@ export function createReaction(
 
 export function deleteReaction(id: number) {
   return request<void>(`/api/reactions/${id}`, { method: "DELETE" });
+}
+
+export function getTimeline() {
+  return request<TimelineEntry[]>("/api/timeline");
+}
+
+export function getAnalysis() {
+  return request<Analysis>("/api/analysis");
+}
+
+export function predictMeal(ingredients: string) {
+  return request<Prediction>("/api/analysis/predict", json("POST", { ingredients }));
 }

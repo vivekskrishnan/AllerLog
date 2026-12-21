@@ -50,7 +50,9 @@ export default function ResultsView({ result }: { result: NormalizeResult }) {
                 {it.canonical ? (
                   <>
                     {it.status === "suggested" && (
-                      <span className="text-zinc-500">Did you mean </span>
+                      <span className="text-zinc-500">
+                        {it.is_new_proposal ? "New ingredient: " : "Did you mean "}
+                      </span>
                     )}
                     {it.canonical}
                     {it.is_derivative && (

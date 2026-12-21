@@ -51,8 +51,14 @@ def reresolve_pending(session: Session) -> int:
             item.canonical_id = result.canonical.id
             item.status = "resolved"
             item.confidence = result.confidence
+            _clear_proposal(item)
             fixed += 1
     return fixed
+
+
+def _clear_proposal(item: MealIngredient) -> None:
+    item.proposed_name = item.proposed_group = None
+    item.proposed_is_derivative = False
 
 
 def _get_pending(session: Session, item_id: int) -> MealIngredient:
@@ -62,6 +68,20 @@ def _get_pending(session: Session, item_id: int) -> MealIngredient:
     if item.status == "resolved":
         raise Conflict("This ingredient is already resolved.")
     return item
+
+
+def _accept_proposal(session: Session, item: MealIngredient) -> CanonicalIngredient:
+    """Create the LLM-proposed ingredient (and its group, if new). Reuses it if it now exists."""
+    existing = session.scalar(
+        select(CanonicalIngredient).where(CanonicalIngredient.name == clean(item.proposed_name))
+    )
+    if existing is not None:
+        return existing
+    return create_ingredient(session, NewIngredient(
+        name=item.proposed_name,
+        allergen_group_name=item.proposed_group,
+        is_derivative=item.proposed_is_derivative,
+    ))
 
 
 def confirm_item(
@@ -86,11 +106,14 @@ def confirm_item(
             target_id = canonical_id
             if target_id is None and item.status == "suggested":
                 target_id = item.canonical_id
-            if target_id is None:
+            if target_id is None and item.status == "suggested" and item.proposed_name:
+                target = _accept_proposal(session, item)
+            elif target_id is None:
                 raise DomainError("Choose an ingredient to map this to.")
-            target = session.get(CanonicalIngredient, target_id)
-            if target is None:
-                raise NotFound("Ingredient not found.")
+            else:
+                target = session.get(CanonicalIngredient, target_id)
+                if target is None:
+                    raise NotFound("Ingredient not found.")
 
         alias_text = clean(item.raw_text)
         if not alias_text:
@@ -110,6 +133,7 @@ def confirm_item(
         item.canonical_id = target.id
         item.status = "resolved"
         item.confidence = 1.0
+        _clear_proposal(item)
         session.flush()  # make the new alias visible to the lookups below
 
         also_fixed = reresolve_pending(session)
@@ -126,6 +150,7 @@ def reject_suggestion(session: Session, item_id: int) -> MealIngredient:
     if item.status != "suggested":
         raise Conflict("There is no suggestion to reject.")
     item.canonical_id = None
+    _clear_proposal(item)
     item.status = "unresolved"
     item.confidence = 0.0
     session.commit()

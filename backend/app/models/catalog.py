@@ -9,6 +9,7 @@ from app.models.ingredient import AllergenGroup, CanonicalIngredient, Ingredient
 from app.models.text import clean_text
 
 MAX_NAME_LEN = 100
+MAX_GROUP_LEN = 50
 
 
 @dataclass
@@ -16,6 +17,21 @@ class NewIngredient:
     name: str
     allergen_group_id: int | None = None  # None = no allergen group (BR-2: at most one)
     is_derivative: bool = False
+    allergen_group_name: str | None = None  # find-or-create a group by name (overrides the id)
+
+
+def get_or_create_group(session: Session, name: str) -> AllergenGroup:
+    name = clean_text(name)
+    if not name:
+        raise DomainError("Provide an allergen group name.")
+    if len(name) > MAX_GROUP_LEN:
+        raise DomainError(f"Group name must be at most {MAX_GROUP_LEN} characters.")
+    group = session.scalar(select(AllergenGroup).where(AllergenGroup.name == name))
+    if group is None:
+        group = AllergenGroup(name=name, description="Added from the review queue")
+        session.add(group)
+        session.flush()
+    return group
 
 
 def create_ingredient(session: Session, spec: NewIngredient) -> CanonicalIngredient:
@@ -25,6 +41,10 @@ def create_ingredient(session: Session, spec: NewIngredient) -> CanonicalIngredi
         raise DomainError("Provide an ingredient name.")
     if len(name) > MAX_NAME_LEN:
         raise DomainError(f"Ingredient name must be at most {MAX_NAME_LEN} characters.")
+    if spec.allergen_group_name:
+        spec = NewIngredient(
+            spec.name, get_or_create_group(session, spec.allergen_group_name).id, spec.is_derivative
+        )
     if spec.allergen_group_id is not None and session.get(AllergenGroup, spec.allergen_group_id) is None:
         raise NotFound("Allergen group not found.")
 

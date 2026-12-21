@@ -7,6 +7,13 @@ from app.main import app
 from app.seed import seed
 
 
+@pytest.fixture(autouse=True)
+def no_llm(monkeypatch):
+    """Tests never call Gemini, even when a real key is in .env."""
+    from app import config
+    monkeypatch.setattr(config, "GEMINI_API_KEY", "")
+
+
 @pytest.fixture
 def engine():
     engine = make_engine("sqlite://")

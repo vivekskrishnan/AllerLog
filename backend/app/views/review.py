@@ -20,12 +20,20 @@ class AllergenGroupOut(BaseModel):
     name: str
 
 
+class ProposalOut(BaseModel):
+    """A new ingredient the AI suggests creating; nothing exists until the user confirms."""
+    name: str
+    allergen_group: str | None
+    is_derivative: bool
+
+
 class ReviewItemOut(BaseModel):
     id: int  # meal_ingredient id
     raw: str
     status: str  # suggested | unresolved
     confidence: float
-    suggestion: IngredientOut | None  # only for suggested items
+    suggestion: IngredientOut | None  # existing ingredient, for suggested items
+    proposal: ProposalOut | None  # new ingredient, for suggested items
     meal_id: int
     meal_name: str
     eaten_at: datetime
@@ -34,6 +42,7 @@ class ReviewItemOut(BaseModel):
 class NewIngredientIn(BaseModel):
     name: str = Field(min_length=1, max_length=100)
     allergen_group_id: int | None = None
+    allergen_group_name: str | None = Field(default=None, max_length=50)  # find-or-create
     is_derivative: bool = False
 
 
@@ -69,6 +78,14 @@ def present_review_item(mi: MealIngredient) -> ReviewItemOut:
         status=mi.status,
         confidence=mi.confidence,
         suggestion=present_ingredient(mi.canonical) if mi.canonical else None,
+        proposal=(
+            ProposalOut(
+                name=mi.proposed_name,
+                allergen_group=mi.proposed_group,
+                is_derivative=bool(mi.proposed_is_derivative),
+            )
+            if mi.proposed_name else None
+        ),
         meal_id=mi.meal_id,
         meal_name=mi.meal.name,
         eaten_at=mi.meal.eaten_at.replace(tzinfo=timezone.utc),

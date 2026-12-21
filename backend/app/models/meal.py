@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import CheckConstraint, DateTime, Float, ForeignKey, String
+from sqlalchemy import Boolean, CheckConstraint, DateTime, Float, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
@@ -37,6 +37,11 @@ class MealIngredient(Base):
     canonical_id: Mapped[int | None] = mapped_column(ForeignKey("canonical_ingredients.id"))
     status: Mapped[str] = mapped_column(String(10))
     confidence: Mapped[float] = mapped_column(Float, default=0.0)
+    # LLM proposal for an ingredient that does not exist yet (status 'suggested', no canonical_id).
+    # Becomes a real ingredient (and group, if new) only when the user confirms (BR-9).
+    proposed_name: Mapped[str | None] = mapped_column(String(100))
+    proposed_group: Mapped[str | None] = mapped_column(String(50))
+    proposed_is_derivative: Mapped[bool] = mapped_column(Boolean, default=False)
 
     meal: Mapped[Meal] = relationship(back_populates="ingredients")
     canonical: Mapped[CanonicalIngredient | None] = relationship()

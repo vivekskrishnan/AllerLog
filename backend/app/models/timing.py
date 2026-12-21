@@ -5,6 +5,15 @@ from app.models.errors import DomainError
 
 FUTURE_TOLERANCE = timedelta(minutes=1)  # allows for small clock differences
 
+# BR-15: a reaction is attributed to meals eaten this long before it began.
+WINDOW_MIN = timedelta(minutes=30)
+WINDOW_MAX = timedelta(hours=6)
+
+
+def in_exposure_window(meal_time: datetime, reaction_time: datetime) -> bool:
+    """True if a reaction began 0.5 to 6 hours after the meal (BR-15)."""
+    return WINDOW_MIN <= reaction_time - meal_time <= WINDOW_MAX
+
 
 def utcnow() -> datetime:
     """Naive UTC. SQLite has no timezone support, so all stored times are UTC."""

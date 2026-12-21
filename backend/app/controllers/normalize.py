@@ -15,4 +15,4 @@ router = APIRouter(prefix="/api", tags=["normalize"])
 def normalize_ingredients(body: NormalizeRequest, session: Session = Depends(get_session)):
     dish_name = clean_dish_name(body.dish_name)
     raws = parse_ingredient_list(body.ingredients)
-    return present_normalization(dish_name, [normalize(raw, session) for raw in raws])
+    return present_normalization(dish_name, [normalize(raw, session, use_llm=True) for raw in raws])

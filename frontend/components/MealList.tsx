@@ -9,7 +9,7 @@ const CHIP: Record<MealIngredient["status"], string> = {
 
 function chipLabel(i: MealIngredient) {
   if (i.status === "unresolved") return `${i.raw} (unrecognized)`;
-  if (i.status === "suggested") return `${i.raw} → ${i.canonical}? (unconfirmed)`;
+  if (i.status === "suggested") return `${i.raw} → ${i.is_new_proposal ? "new: " : ""}${i.canonical}? (unconfirmed)`;
   return i.canonical === i.raw.toLowerCase() ? i.raw : `${i.raw} → ${i.canonical}`;
 }
 

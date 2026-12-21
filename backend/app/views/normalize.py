@@ -19,6 +19,7 @@ class IngredientResult(BaseModel):
     canonical: str | None
     allergen_group: str | None
     is_derivative: bool
+    is_new_proposal: bool  # AI proposes creating this ingredient; awaiting confirmation
 
 
 class NormalizeResponse(BaseModel):
@@ -35,9 +36,12 @@ def present_ingredient(r: NormalizationResult) -> IngredientResult:
         status=r.status,
         source=r.source,
         confidence=r.confidence,
-        canonical=r.canonical.name if r.canonical else None,
+        canonical=r.canonical.name if r.canonical else (r.proposal.name if r.proposal else None),
         allergen_group=r.allergen_group_name,
-        is_derivative=bool(r.canonical and r.canonical.is_derivative),
+        is_derivative=bool(
+            (r.canonical and r.canonical.is_derivative) or (r.proposal and r.proposal.is_derivative)
+        ),
+        is_new_proposal=bool(r.proposal),
     )
 
 

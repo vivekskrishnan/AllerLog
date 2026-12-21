@@ -19,7 +19,7 @@ const label = (o: IngredientOption) =>
   `${o.name}${o.is_derivative ? " (derivative)" : ""} · ${o.allergen_group ?? "no group"}`;
 
 export default function ReviewCard({ item, groups, busy, onConfirm, onReject, onSearch }: Props) {
-  const suggested = item.status === "suggested" && item.suggestion;
+  const suggested = item.status === "suggested" && (item.suggestion || item.proposal);
   const [picking, setPicking] = useState(!suggested);
   const [q, setQ] = useState("");
   const [results, setResults] = useState<IngredientOption[]>([]);
@@ -45,16 +45,32 @@ export default function ReviewCard({ item, groups, busy, onConfirm, onReject, on
 
       {suggested && !picking && (
         <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
-          <span>
-            Did you mean <b>{item.suggestion!.name}</b>
-            {item.suggestion!.allergen_group && ` (${item.suggestion!.allergen_group})`}?
-          </span>
+          {item.proposal ? (
+            <span>
+              Create new ingredient <b>{item.proposal.name}</b>
+              {item.proposal.is_derivative && " (derivative)"}{" "}
+              {item.proposal.allergen_group ? (
+                <>
+                  in group <b>{item.proposal.allergen_group}</b>
+                  {!groups.some((g) => g.name === item.proposal!.allergen_group) && " (new group)"}
+                </>
+              ) : (
+                "with no allergen group"
+              )}
+              ?
+            </span>
+          ) : (
+            <span>
+              Did you mean <b>{item.suggestion!.name}</b>
+              {item.suggestion!.allergen_group && ` (${item.suggestion!.allergen_group})`}?
+            </span>
+          )}
           <button
             disabled={busy}
             onClick={() => onConfirm(item.id, {})}
             className="rounded bg-green-700 px-2 py-1 text-white disabled:opacity-40"
           >
-            Confirm
+            {item.proposal ? "Create" : "Confirm"}
           </button>
           <button
             disabled={busy}

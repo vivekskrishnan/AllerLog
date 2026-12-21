@@ -20,6 +20,7 @@ class MealIngredientOut(BaseModel):
     is_derivative: bool
     status: str  # resolved | suggested | unresolved
     confidence: float
+    is_new_proposal: bool  # AI proposes creating this ingredient; awaiting confirmation
 
 
 class MealOut(BaseModel):
@@ -36,11 +37,14 @@ def present_ingredient(mi: MealIngredient) -> MealIngredientOut:
     return MealIngredientOut(
         id=mi.id,
         raw=mi.raw_text,
-        canonical=c.name if c else None,
-        allergen_group=c.allergen_group.name if c and c.allergen_group else None,
+        canonical=c.name if c else mi.proposed_name,
+        allergen_group=(
+            c.allergen_group.name if c and c.allergen_group else (None if c else mi.proposed_group)
+        ),
         is_derivative=bool(c and c.is_derivative),
         status=mi.status,
         confidence=mi.confidence,
+        is_new_proposal=bool(mi.proposed_name and c is None),
     )
 
 

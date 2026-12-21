@@ -51,13 +51,16 @@ def create_meal(
 
     meal = Meal(name=name, eaten_at=eaten)
     for raw in raws:
-        r = normalize(raw, session)
+        r = normalize(raw, session, use_llm=True)
         meal.ingredients.append(
             MealIngredient(
                 raw_text=raw,
                 canonical_id=r.canonical.id if r.canonical else None,
                 status=r.status,
                 confidence=r.confidence,
+                proposed_name=r.proposal.name if r.proposal else None,
+                proposed_group=r.proposal.group if r.proposal else None,
+                proposed_is_derivative=bool(r.proposal and r.proposal.is_derivative),
             )
         )
     session.add(meal)
